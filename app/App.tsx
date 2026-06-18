@@ -254,7 +254,7 @@ export default function App({ skipIntake = false, autoOpenMatch = false }: AppPr
   const shouldShowChat = isSignedIn || intakeCompleted;
 
   return (
-    <main className="flex flex-1 flex-col items-center">
+    <main className="flex flex-1 flex-col items-center min-h-0">
       {/* Intake Modal for Guest Users */}
       {showIntakeModal && (
         <IntakeFormModal
@@ -293,10 +293,10 @@ export default function App({ skipIntake = false, autoOpenMatch = false }: AppPr
         </svg>
       </button> */}
 
-      <div className="main-layout-container mx-auto w-[95%] max-w-6xl flex-1 flex flex-col py-6 pb-10 transition-all duration-300 ease-in-out">
+      <div className="main-layout-container mx-auto w-[95%] max-w-6xl flex-1 flex flex-col py-6 pb-10 transition-all duration-300 ease-in-out min-h-0">
         {/* Panels Container */}
-        <div className="flex gap-4 flex-1">
-            <div className="flex-1 flex flex-col">
+        <div className="flex gap-4 flex-1 min-h-0">
+            <div className="flex-1 flex flex-col min-h-0">
               {shouldShowChat ? (
                 <ChatKitPanel
                   key={`${sessionKey}-${themeVersion}`}

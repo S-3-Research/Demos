@@ -23,6 +23,8 @@ import { useVoiceInputMode } from "@/contexts/VoiceInputModeContext";
 import { correctMedicalTerms } from "@/lib/medicalTermsCorrection";
 import { MatchProfileModal } from "./MatchProfileModal";
 import type { MatchProfile } from "./MatchProfileModal";
+import { TrialsPanel } from "./TrialsPanel";
+import type { TrialMatch } from "./TrialsPanel";
 
 export type FactAction = {
   type: "save";
@@ -48,6 +50,10 @@ type ErrorState = {
 
 const isBrowser = typeof window !== "undefined";
 const isDev = process.env.NODE_ENV !== "production";
+
+/** Pixels of space between the chat panel and the trials panel.
+ *  Change this single value to widen or narrow the gap. */
+const PANEL_GAP_PX = 22;
 
 const createInitialErrors = (): ErrorState => ({
   script: null,
@@ -90,6 +96,12 @@ export function ChatKitPanel({
   const [isOverlayFadingOut, setIsOverlayFadingOut] = useState(false); // Triggers CSS fade before DOM removal
   const [intakeData, setIntakeData] = useState<IntakeData | null>(null);
   const [showMatchModal, setShowMatchModal] = useState(false);
+  const [trialsData, setTrialsData] = useState<{
+    trials: TrialMatch[];
+    filters: Record<string, unknown>;
+    total: number;
+  } | null>(null);
+  const [trialsPanelOpen, setTrialsPanelOpen] = useState(false);
   const isMountedRef = useRef(true);
   const markContentReadyRef = useRef<((extraDelay?: number) => void) | null>(null);
   const [scriptStatus, setScriptStatus] = useState<
@@ -765,6 +777,15 @@ export function ChatKitPanel({
           }
 
           const data = await response.json();
+          // Capture for side-panel UI (does not affect what is returned to the AI)
+          if (data.success && Array.isArray(data.trials) && data.trials.length > 0) {
+            setTrialsData({
+              trials: data.trials,
+              filters: invocation.params,
+              total: typeof data.count === 'number' ? data.count : data.trials.length,
+            });
+            setTrialsPanelOpen(true);
+          }
           return data;
         } catch (error) {
           console.error("[ChatKitPanel] get_trials error", error);
@@ -900,7 +921,51 @@ export function ChatKitPanel({
   }, [chatkit, isInitializingSession]);
   
   return (
-    <div className="flex flex-col h-full gap-0">
+    <div
+      className="flex flex-row h-full"
+      style={{
+        gap: trialsPanelOpen ? `${PANEL_GAP_PX}px` : "0px",
+        transition: `gap 500ms ease-in-out`,
+      }}
+    >
+      {/* ── LEFT: Trials panel (desktop only, slides in from left) ── */}
+      <div
+        className="hidden md:block h-full flex-shrink-0 min-w-0"
+        style={{
+          width: trialsPanelOpen ? `calc(70% - ${PANEL_GAP_PX / 2}px)` : "0%",
+          opacity: trialsPanelOpen ? 1 : 0,
+          pointerEvents: trialsPanelOpen ? "auto" : "none",
+          transition: "width 500ms ease-in-out, opacity 400ms ease-in-out",
+        }}
+      >
+        <div className="flex flex-col h-full min-h-0">
+          {trialsData && (
+            <TrialsPanel
+              trials={trialsData.trials}
+              filters={trialsData.filters}
+              total={trialsData.total}
+              onClose={() => setTrialsPanelOpen(false)}
+              onEditFilters={() => setShowMatchModal(true)}
+              onSendMessage={(text: string) => {
+                if (chatkit.control) {
+                  chatkit.sendUserMessage({ text }).catch((err: unknown) => {
+                    console.error("[TrialsPanel] sendUserMessage failed:", err);
+                  });
+                }
+              }}
+            />
+          )}
+        </div>
+      </div>
+
+      {/* ── RIGHT: ChatKit panel — shrinks to 30% on desktop when trials arrive ── */}
+      <div
+        className="flex flex-col h-full flex-shrink-0 min-w-0 min-h-0"
+        style={{
+          width: trialsPanelOpen ? `calc(30% - ${PANEL_GAP_PX / 2}px)` : "100%",
+          transition: "width 500ms ease-in-out",
+        }}
+      >
       {/* ── Mobile only: Header bar with Match button ── */}
       <div className="flex md:hidden items-center rounded-t-3xl justify-between px-5 py-2.5 bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-b border-slate-200/50 dark:border-slate-700/50 shrink-0 z-20 overflow-hidden">
         <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Chat Panel</span>
@@ -963,8 +1028,8 @@ export function ChatKitPanel({
         </div>
       )}
 
-      {/* ── Desktop only: Match button floating top-center ── */}
-      <div className="hidden md:block absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto shimmer-border-btn-pill transition-transform hover:scale-105 active:scale-95 shadow-xl shadow-blue-500/40">
+      {/* ── Desktop only: Match button floating top-center (hidden when trials panel open) ── */}
+      {!trialsPanelOpen && <div className="hidden md:block absolute top-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-auto shimmer-border-btn-pill transition-transform hover:scale-105 active:scale-95 shadow-xl shadow-blue-500/40">
         <button
           onClick={() => setShowMatchModal(true)}
           className="flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-base focus:outline-none select-none"
@@ -975,7 +1040,23 @@ export function ChatKitPanel({
           </svg>
           <span className="font-bold tracking-wide bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">Match me to trials</span>
         </button>
-      </div>
+      </div>}
+
+      {/* ── Desktop only: restore trials panel when hidden ── */}
+      {trialsData && !trialsPanelOpen && (
+        <div className="hidden md:flex absolute bottom-[7.5rem] right-3 z-20">
+          <button
+            onClick={() => setTrialsPanelOpen(true)}
+            className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-semibold transition-all shadow-md shadow-blue-500/30"
+            aria-label="Reopen trials panel"
+          >
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+            </svg>
+            {trialsData.trials.length} results
+          </button>
+        </div>
+      )}
 
       {/* Match Profile Modal */}
       {showMatchModal && (
@@ -1001,6 +1082,7 @@ export function ChatKitPanel({
         retryLabel="Restart chat"
       />
     </div>
+      </div>{/* ── end RIGHT panel ── */}
     </div>
   );
 }
