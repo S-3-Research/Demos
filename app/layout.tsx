@@ -6,6 +6,7 @@ import { FontSizeProvider } from "@/contexts/FontSizeContext";
 import { VoiceInputModeProvider } from "@/contexts/VoiceInputModeContext";
 import { ColorSchemeProvider } from "@/contexts/ColorSchemeContext";
 import { ThemeScript } from "@/components/ThemeScript";
+import { Analytics } from '@vercel/analytics/next';
 
 export const metadata: Metadata = {
   title: "S-3 Demo",
@@ -41,6 +42,7 @@ export default function RootLayout({
               </VoiceInputModeProvider>
             </FontSizeProvider>
           </ColorSchemeProvider>
+          <Analytics />
         </body>
       </html>
     </ClerkProvider>
