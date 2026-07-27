@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 interface VoiceInputButtonWhisperProps {
   onTranscript: (text: string) => void;
@@ -8,6 +9,7 @@ interface VoiceInputButtonWhisperProps {
 }
 
 export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceInputButtonWhisperProps) {
+  const t = useTranslations("voiceInput");
   const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +74,8 @@ export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceI
     } catch (err) {
       console.error('[WhisperButton] Error starting recording:', err);
       const errorMsg = err instanceof Error && err.name === 'NotAllowedError'
-        ? 'Microphone access denied. Please allow microphone access in your browser settings.'
-        : 'Failed to start recording. Please check your microphone.';
+        ? t('micDenied')
+        : t('micFailed');
       setError(errorMsg);
       setShowError(true);
       setTimeout(() => setShowError(false), 5000);
@@ -124,7 +126,7 @@ export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceI
       }
     } catch (err) {
       console.error('[WhisperButton] Transcription error:', err);
-      const errorMsg = err instanceof Error ? err.message : 'Failed to transcribe audio';
+      const errorMsg = err instanceof Error ? err.message : t('transcribeFailed');
       setError(errorMsg);
       setShowError(true);
       setTimeout(() => setShowError(false), 5000);
@@ -152,7 +154,7 @@ export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceI
       <button
         onClick={handleClick}
         disabled={isProcessing}
-        title={isRecording ? "Stop recording" : isProcessing ? "Processing..." : "Start recording"}
+        title={isRecording ? t("stopRecording") : isProcessing ? t("processing") : t("startRecording")}
         className={`
           group relative rounded-full w-9 h-9 transition-all duration-300 ease-out
           flex items-center justify-center
@@ -216,7 +218,7 @@ export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceI
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
               </svg>
-              <span className="font-medium">Processing...</span>
+              <span className="font-medium">{t("processing")}</span>
             </div>
           </div>
         </div>
@@ -241,7 +243,7 @@ export function VoiceInputButtonWhisper({ onTranscript, className = "" }: VoiceI
             </svg>
             <div className="flex-1">
               <h3 className="text-sm font-medium text-red-800 dark:text-red-300">
-                Whisper Error
+                {t("whisperErrorTitle")}
               </h3>
               <p className="mt-1 text-sm text-red-700 dark:text-red-400">
                 {error}

@@ -3,10 +3,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useFontSize } from "@/contexts/FontSizeContext";
 import { useColorScheme } from "@/contexts/ColorSchemeContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 export default function Home() {
+  const t = useTranslations("landing");
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const { scheme, preference, setPreference } = useColorScheme();
   const isLight = scheme === 'light';
@@ -205,8 +208,8 @@ export default function Home() {
 
                 {/* Simple Menu */}
                 <div className={`hidden md:flex items-center gap-6 text-sm font-medium transition-colors duration-300 ${isLight ? 'text-slate-600' : 'text-slate-300'}`}>
-                    <span className={`nav-link transition-colors cursor-pointer ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>Why TrialChat</span>
-                    <span className={`nav-link transition-colors cursor-pointer ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>How it Works</span>
+                    <span className={`nav-link transition-colors cursor-pointer ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>{t("whyTrialChat")}</span>
+                    <span className={`nav-link transition-colors cursor-pointer ${isLight ? 'hover:text-slate-900' : 'hover:text-white'}`}>{t("howItWorks")}</span>
 
                     {/* Icon + Updates buttons group */}
                     <div className="flex items-center gap-2">
@@ -218,7 +221,7 @@ export default function Home() {
                                 ? 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:shadow-md hover:shadow-slate-200'
                                 : 'bg-white/5 border-white/20 text-slate-300 hover:bg-white/10 hover:shadow-md hover:shadow-black/20'
                         }`}
-                        aria-label="Toggle theme"
+                        aria-label={t("toggleTheme")}
                     >
                         {isLight ? (
                             <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -240,19 +243,21 @@ export default function Home() {
                                 ? 'bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:shadow-md hover:shadow-slate-200'
                                 : 'bg-white/5 border-white/20 text-slate-300 hover:bg-white/10 hover:shadow-md hover:shadow-black/20'
                         }`}
-                        aria-label="Change font size"
-                        title={`Font size: ${fontSize}`}
+                        aria-label={t("changeFontSize")}
+                        title={t("fontSizeTitle", { size: fontSize })}
                     >
                         <span className="font-bold leading-none text-[13px]">
                             {fontSizeLabel[fontSize]}
                         </span>
                     </button>
 
+                    <LanguageSwitcher />
+
                     <Link href="/trial-chat/updates" className={`px-4 py-2 rounded-full border transition-all duration-200 flex items-center gap-2 hover:scale-105 active:scale-95 ${
                         isLight ? 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-700 hover:shadow-md hover:shadow-slate-200' : 'border-white/20 bg-white/5 hover:bg-white/10 hover:shadow-md hover:shadow-black/20'
                     }`}>
                         <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-                        Updates
+                        {t("updates")}
                     </Link>
 
                     </div>{/* end buttons group */}
@@ -275,11 +280,12 @@ export default function Home() {
                 {/* Mobile Menu Overlay */}
                  {isMobileMenuOpen && (
                     <div className="fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-xl md:hidden flex flex-col items-center justify-center space-y-8 animate-custom-fade-in-up">
-                        <span className="text-2xl font-light text-slate-300 hover:text-white cursor-pointer">Why TrialChat</span>
-                        <span className="text-2xl font-light text-slate-300 hover:text-white cursor-pointer">How it Works</span>
+                        <span className="text-2xl font-light text-slate-300 hover:text-white cursor-pointer">{t("whyTrialChat")}</span>
+                        <span className="text-2xl font-light text-slate-300 hover:text-white cursor-pointer">{t("howItWorks")}</span>
                         <Link href="/trial-chat/updates" className="text-2xl font-bold text-white flex items-center gap-3">
-                            Updates
+                            {t("updates")}
                         </Link>
+                        <LanguageSwitcher />
                     </div>
                 )}
             </nav>
@@ -294,7 +300,7 @@ export default function Home() {
                         isLight ? 'bg-blue-50 border-blue-200 text-blue-600' : 'bg-blue-500/10 border-blue-400/20 text-blue-200'
                     }`} style={{animationDelay: '0.1s'}}>
                         <i className="ph ph-brain text-lg"></i>
-                        Alzheimer&apos;s disease Clinical Navigator
+                        {t("badge")}
                     </div>
 
                     {/* Main Giant Title */}
@@ -304,15 +310,17 @@ export default function Home() {
                     
                     {/* Tagline */}
                     <p className={`text-lg md:text-2xl font-light max-w-lg animate-custom-fade-in-up transition-colors duration-300 ${isLight ? 'text-slate-600' : 'text-slate-400'}`} style={{animationDelay: '0.4s'}}>
-                        Connecting seniors and caregivers to{' '}
-                        <span className={`font-medium ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>Alzheimer&apos;s research</span>
-                        {' '}with clarity and compassion.
+                        {t.rich("tagline", {
+                            highlight: (chunks) => (
+                                <span className={`font-medium ${isLight ? 'text-slate-800' : 'text-slate-200'}`}>{chunks}</span>
+                            ),
+                        })}
                     </p>
 
                     {/* Footer / Credits (Desktop Position) */}
                     <div className={`hidden md:block pt-12 opacity-60 text-xs font-mono animate-custom-fade-in-up transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`} style={{animationDelay: '0.55s'}}>
-                        <p>Designed by Cal State Fullerton & S-3 Research LLC</p>
-                        <p className="mt-1">© 2026 All Rights Reserved</p>
+                        <p>{t("designedBy")}</p>
+                        <p className="mt-1">{t("rights")}</p>
                     </div>
                 </div>
 
@@ -330,9 +338,9 @@ export default function Home() {
 
                         {/* Intro Text inside Card */}
                         <div className="mb-8 relative z-10">
-                            <h2 className={`text-2xl font-bold mb-2 transition-colors duration-300 ${isLight ? 'text-slate-800' : 'text-white'}`}>Find your path.</h2>
+                            <h2 className={`text-2xl font-bold mb-2 transition-colors duration-300 ${isLight ? 'text-slate-800' : 'text-white'}`}>{t("findYourPath")}</h2>
                             <p className={`text-sm leading-relaxed transition-colors duration-300 ${isLight ? 'text-slate-500' : 'text-slate-400'}`}>
-                                Navigating clinical trials shouldn&apos;t be confusing. We simplify the journey for Alzheimer patients and their families.
+                                {t("cardIntro")}
                             </p>
                         </div>
 
@@ -346,8 +354,8 @@ export default function Home() {
                                     </svg>
                                 </div>
                                 <div>
-                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>Personalized Education</h3>
-                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>Learn about Alzheimer&apos;s disease on your terms.</p>
+                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>{t("feature1Title")}</h3>
+                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>{t("feature1Desc")}</p>
                                 </div>
                             </div>
 
@@ -359,8 +367,8 @@ export default function Home() {
                                     </svg>
                                 </div>
                                 <div>
-                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>Smart Trial Matching</h3>
-                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>Find studies fitting your needs & location.</p>
+                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>{t("feature2Title")}</h3>
+                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>{t("feature2Desc")}</p>
                                 </div>
                             </div>
 
@@ -372,8 +380,8 @@ export default function Home() {
                                     </svg>
                                 </div>
                                 <div>
-                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>Simplified Enrollment</h3>
-                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>Step-by-step guidance to get started.</p>
+                                    <h3 className={`text-sm font-semibold transition-colors duration-300 ${isLight ? 'text-slate-700' : 'text-slate-200'}`}>{t("feature3Title")}</h3>
+                                    <p className={`text-xs transition-colors duration-300 ${isLight ? 'text-slate-400' : 'text-slate-500'}`}>{t("feature3Desc")}</p>
                                 </div>
                             </div>
                         </div>
@@ -384,7 +392,7 @@ export default function Home() {
                             <Link href="/trial-chat/chat" className="w-full block group/btn relative overflow-hidden rounded-xl bg-gradient-to-r from-slate-200 to-slate-400 p-[1px] focus:outline-none focus:ring-2 focus:ring-slate-400 focus:ring-offset-2 focus:ring-offset-slate-900">
                                 <div className="relative h-full w-full rounded-xl bg-slate-900 px-6 py-4 transition-all group-hover/btn:bg-slate-800">
                                     <div className="flex items-center justify-between">
-                                        <span className="font-semibold text-slate-200 group-hover/btn:text-white transition-colors">Learn about Alzheimer&apos;s disease</span>
+                                        <span className="font-semibold text-slate-200 group-hover/btn:text-white transition-colors">{t("ctaLearn")}</span>
                                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor" className="w-4 h-4 text-slate-200 group-hover/btn:translate-x-1 transition-transform">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                                         </svg>
@@ -400,7 +408,7 @@ export default function Home() {
                                 >
                                     <span className="flex items-center gap-2 font-semibold">
                                         <span className={`bg-gradient-to-r bg-clip-text text-transparent ${isLight ? 'from-blue-600 to-sky-500' : 'from-blue-400 to-sky-300'}`}>
-                                            Match me to trials
+                                            {t("ctaMatch")}
                                         </span>
                                     </span>
                                     <svg className={`w-4 h-4 fill-current ${isLight ? 'text-blue-500' : 'text-blue-400'}`} viewBox="0 0 24 24">
@@ -424,13 +432,13 @@ export default function Home() {
                             <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" className="w-4 h-4 text-slate-400">
                                 <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
                             </svg>
-                            Secure & Private
+                            {t("securePrivate")}
                         </div>
                         <div className="flex items-center gap-1.5">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 24 24" className="w-4 h-4 text-slate-400">
                                 <path d="M12 3L1 9l11 6 9-4.91V17h2V9M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"/>
                             </svg>
-                            Expert Guidance
+                            {t("expertGuidance")}
                         </div>
                     </div>
                 </div>{/* end outer card wrapper */}
@@ -441,8 +449,8 @@ export default function Home() {
             <div className={`md:hidden p-6 text-center text-xs backdrop-blur-md border-t transition-colors duration-300 ${
                 isLight ? 'text-slate-500 bg-white/80 border-slate-200' : 'text-slate-600 bg-slate-950/80 border-white/5'
             }`}>
-                <p>Designed by Cal State Fullerton & S-3 Research LLC</p>
-                <Link href="/trial-chat/updates" className="mt-2 inline-block text-slate-400 underline">View Updates</Link>
+                <p>{t("designedBy")}</p>
+                <Link href="/trial-chat/updates" className="mt-2 inline-block text-slate-400 underline">{t("viewUpdates")}</Link>
             </div>
 
             {/* Decorative Elements */}

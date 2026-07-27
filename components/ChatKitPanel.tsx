@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChatKit, useChatKit } from "@openai/chatkit-react";
 import { useUser } from "@clerk/nextjs";
+import { useTranslations } from "next-intl";
 import {
   STARTER_PROMPTS,
   PLACEHOLDER_INPUT,
@@ -12,6 +13,7 @@ import {
   getThemeConfig,
   getStarterPromptsForUser,
   getGreetingForUser,
+  getPlaceholderInput,
 } from "@/lib/config";
 import { IntakeData } from "@/lib/types/intake";
 import { ErrorOverlay } from "./ErrorOverlay";
@@ -20,6 +22,7 @@ import { VoiceInputButtonWhisper } from "./VoiceInputButtonWhisper";
 import type { ColorScheme } from "@/hooks/useColorScheme";
 import { useFontSize } from "@/contexts/FontSizeContext";
 import { useVoiceInputMode } from "@/contexts/VoiceInputModeContext";
+import { useLocale } from "@/contexts/LocaleContext";
 import { correctMedicalTerms } from "@/lib/medicalTermsCorrection";
 import { MatchProfileModal } from "./MatchProfileModal";
 import type { MatchProfile } from "./MatchProfileModal";
@@ -83,6 +86,9 @@ export function ChatKitPanel({
 }: ChatKitPanelProps) {
   const { isSignedIn } = useUser();
   const { fontSize } = useFontSize();
+  const { locale } = useLocale();
+  const tErrors = useTranslations("errorOverlay");
+  const tMatch = useTranslations("match");
   const processedFacts = useRef(new Set<string>());
   const [errors, setErrors] = useState<ErrorState>(() => createInitialErrors());
   const [isInitializingSession, setIsInitializingSession] = useState(true);
@@ -369,13 +375,15 @@ export function ChatKitPanel({
   );
 
   const baseSize = fontSize === "small" ? 14 : fontSize === "large" ? 18 : 16;
-  
-  // Get dynamic greeting and prompts based on intake data
-  const greeting = getGreetingForUser(intakeData);
-  const prompts = getStarterPromptsForUser(intakeData);
+
+  // Get dynamic greeting and prompts based on intake data + current UI locale
+  const greeting = getGreetingForUser(intakeData, locale);
+  const prompts = getStarterPromptsForUser(intakeData, locale);
+  const placeholder = getPlaceholderInput(locale);
   
   console.log('[ChatKitPanel] Configuration:', {
     intakeData,
+    locale,
     greeting,
     promptsCount: prompts.length,
     firstPrompt: prompts[0]?.label,
@@ -392,7 +400,7 @@ export function ChatKitPanel({
       prompts,
     },
     composer: {
-      placeholder: PLACEHOLDER_INPUT,
+      placeholder,
     },
     threadItemActions: {
       feedback: true,  // 启用反馈按钮（👍👎）
@@ -903,17 +911,17 @@ export function ChatKitPanel({
     <div className="flex flex-col h-full gap-0">
       {/* ── Mobile only: Header bar with Match button ── */}
       <div className="flex md:hidden items-center rounded-t-3xl justify-between px-5 py-2.5 bg-white/60 dark:bg-slate-900/60 backdrop-blur-sm border-b border-slate-200/50 dark:border-slate-700/50 shrink-0 z-20 overflow-hidden">
-        <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">Chat Panel</span>
+        <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">{tMatch("chatPanelLabel")}</span>
         <div className="shimmer-border-btn-pill transition-transform hover:scale-105 active:scale-95 shadow-md shadow-blue-500/20">
           <button
             onClick={() => setShowMatchModal(true)}
             className="flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-sm focus:outline-none"
-            aria-label="Find matching clinical trials"
+            aria-label={tMatch("matchButtonAria")}
           >
             <svg className="w-4 h-4 text-blue-600 fill-current" viewBox="0 0 24 24">
               <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
             </svg>
-            <span className="font-bold tracking-wide bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">Match me to trials</span>
+            <span className="font-bold tracking-wide bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">{tMatch("matchButton")}</span>
           </button>
         </div>
       </div>
@@ -968,12 +976,12 @@ export function ChatKitPanel({
         <button
           onClick={() => setShowMatchModal(true)}
           className="flex items-center justify-center gap-2 h-12 px-6 rounded-full bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-base focus:outline-none select-none"
-          aria-label="Find matching clinical trials"
+          aria-label={tMatch("matchButtonAria")}
         >
           <svg className="w-[18px] h-[18px] text-blue-600 fill-current" viewBox="0 0 24 24">
             <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
           </svg>
-          <span className="font-bold tracking-wide bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">Match me to trials</span>
+          <span className="font-bold tracking-wide bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">{tMatch("matchButton")}</span>
         </button>
       </div>
 
@@ -998,7 +1006,7 @@ export function ChatKitPanel({
         error={blockingError}
         fallbackMessage={null}
         onRetry={blockingError && errors.retryable ? handleResetChat : null}
-        retryLabel="Restart chat"
+        retryLabel={tErrors('restartChat')}
       />
     </div>
     </div>

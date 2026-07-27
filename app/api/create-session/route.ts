@@ -2,8 +2,23 @@ import { WORKFLOW_ID } from "@/lib/config";
 import { supabase } from "@/lib/supabase"; // 之前创建的 supabase 客户端
 // 1. 引入 Clerk 的服务端 Auth 方法
 import { auth } from "@clerk/nextjs/server";
+import { ProxyAgent, setGlobalDispatcher } from "undici";
 
-export const runtime = "edge";
+// 使用 Node.js runtime（而非 edge），这样才能在本地开发时通过代理访问 OpenAI。
+// Vercel 生产环境没有配置 HTTPS_PROXY，因此下面的逻辑会自动跳过，直连 OpenAI，
+// 对生产环境性能没有任何影响。
+export const runtime = "nodejs";
+
+// 仅当本地开发环境配置了 HTTPS_PROXY / HTTP_PROXY 时才启用代理。
+// 注意：Node.js 全局 fetch 使用内置的 undici 实例，和 node_modules 里单独安装的
+// undici 包不是同一个对象，不能通过 fetch() 的 `dispatcher` 选项传递 ProxyAgent
+// （会报 "invalid onRequestStart method"）。必须使用 setGlobalDispatcher 全局设置。
+// Vercel 生产环境不会设置这些变量，因此该逻辑不会影响线上性能。
+const proxyUrl = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy;
+if (proxyUrl) {
+  console.log(`[create-session] Using proxy for upstream fetch: ${proxyUrl}`);
+  setGlobalDispatcher(new ProxyAgent(proxyUrl));
+}
 
 interface CreateSessionRequestBody {
   workflow?: { id?: string | null } | null;

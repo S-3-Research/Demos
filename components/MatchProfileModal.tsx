@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 const MATCH_PROFILE_KEY = "match_profile_data";
 
@@ -15,14 +16,16 @@ interface MatchProfileModalProps {
   onClose: () => void;
 }
 
+// English labels are used for the message sent to the AI workflow
 const GENDER_OPTIONS = [
-  { value: "male", label: "Male" },
-  { value: "female", label: "Female" },
-  { value: "non-binary", label: "Non-binary" },
-  { value: "prefer_not_to_say", label: "Prefer not to say" },
-];
+  { value: "male", label: "Male", key: "male" },
+  { value: "female", label: "Female", key: "female" },
+  { value: "non-binary", label: "Non-binary", key: "nonBinary" },
+  { value: "prefer_not_to_say", label: "Prefer not to say", key: "preferNotToSay" },
+] as const;
 
 export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps) {
+  const t = useTranslations("match");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [zipcode, setZipcode] = useState("");
@@ -47,13 +50,13 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
   const validate = (): boolean => {
     const newErrors: Partial<MatchProfile> = {};
     if (!age || isNaN(Number(age)) || Number(age) < 1 || Number(age) > 120) {
-      newErrors.age = "Please enter a valid age (1–120)";
+      newErrors.age = t("ageError");
     }
     if (!gender) {
-      newErrors.gender = "Please select a gender";
+      newErrors.gender = t("genderError");
     }
     if (!zipcode || !/^\d{5}(-\d{4})?$/.test(zipcode.trim())) {
-      newErrors.zipcode = "Please enter a valid US ZIP code";
+      newErrors.zipcode = t("zipError");
     }
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -98,7 +101,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
           <button
             onClick={onClose}
             className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
-            aria-label="Close"
+            aria-label={t("close")}
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -115,11 +118,11 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
                 </svg>
               </div>
               <h2 className="text-lg font-bold bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">
-                Find Your Match
+                {t("title")}
               </h2>
             </div>
             <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
-              Tell us a bit about yourself to find the most relevant clinical trials.
+              {t("subtitle")}
             </p>
           </div>
 
@@ -129,7 +132,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
             {/* Age */}
             <div>
               <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                Age
+                {t("age")}
               </label>
               <input
                 type="number"
@@ -137,7 +140,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
                 max={120}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                placeholder="e.g. 45"
+                placeholder={t("agePlaceholder")}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/30 transition-all"
               />
               {errors.age && (
@@ -148,7 +151,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
             {/* Gender */}
             <div>
               <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                Gender
+                {t("gender")}
               </label>
               <div className="grid grid-cols-2 gap-2">
                 {GENDER_OPTIONS.map((opt) => (
@@ -162,7 +165,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
                         : "border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-400 hover:border-blue-300 dark:hover:border-blue-700 hover:text-blue-600 dark:hover:text-blue-400"
                     }`}
                   >
-                    {opt.label}
+                    {t(opt.key)}
                   </button>
                 ))}
               </div>
@@ -174,13 +177,13 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
             {/* ZIP Code */}
             <div>
               <label className="block text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                ZIP Code
+                {t("zip")}
               </label>
               <input
                 type="text"
                 value={zipcode}
                 onChange={(e) => setZipcode(e.target.value)}
-                placeholder="e.g. 10001"
+                placeholder={t("zipPlaceholder")}
                 maxLength={10}
                 className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 px-4 py-2.5 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-400 dark:focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:focus:ring-blue-500/30 transition-all"
               />
@@ -202,7 +205,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
                   <path d="M13 10V3L4 14h7v7l9-11h-7z"/>
                 </svg>
                 <span className="bg-gradient-to-r from-blue-600 to-sky-500 bg-clip-text text-transparent">
-                  Find Matching Trials
+                  {t("findTrials")}
                 </span>
                 <svg className="w-4 h-4 text-sky-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
@@ -226,7 +229,7 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
               }}
               className="text-xs text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300 transition-colors underline-offset-2 hover:underline"
             >
-              clear
+              {t("clear")}
             </button>
           </div>
 

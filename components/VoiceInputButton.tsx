@@ -1,14 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useLocale } from "@/contexts/LocaleContext";
 
 interface VoiceInputButtonProps {
   onTranscript: (text: string) => void;
   className?: string;
 }
 
+const SPEECH_LANG_BY_LOCALE: Record<string, string> = {
+  en: "en-US",
+  es: "es-ES",
+  ja: "ja-JP",
+};
+
 export function VoiceInputButton({ onTranscript, className = "" }: VoiceInputButtonProps) {
+  const t = useTranslations("voiceInput");
+  const { locale } = useLocale();
   const {
     isListening,
     transcript,
@@ -19,7 +29,7 @@ export function VoiceInputButton({ onTranscript, className = "" }: VoiceInputBut
     stopListening,
     resetTranscript,
   } = useVoiceInput({
-    lang: "en-US",
+    lang: SPEECH_LANG_BY_LOCALE[locale] ?? "en-US",
     continuous: false,
     interimResults: true,
   });
@@ -93,7 +103,7 @@ export function VoiceInputButton({ onTranscript, className = "" }: VoiceInputBut
     return (
       <button
         disabled
-        title="Voice input is not supported in your browser"
+        title={t("notSupported")}
         className={`relative rounded-full p-3 text-slate-400 ${className}`}
       >
         <svg
@@ -118,7 +128,7 @@ export function VoiceInputButton({ onTranscript, className = "" }: VoiceInputBut
     <>
       <button
         onClick={handleClick}
-        title={isListening ? "Stop recording" : "Start voice input"}
+        title={isListening ? t("stopRecording") : t("startVoiceInput")}
         className={`
           group relative rounded-full w-9 h-9 transition-all duration-300 ease-out
           flex items-center justify-center
@@ -214,7 +224,7 @@ export function VoiceInputButton({ onTranscript, className = "" }: VoiceInputBut
             </svg>
             <div className="flex-1">
               <h3 className="text-sm font-medium text-red-800 dark:text-red-300">
-                Voice Input Error
+                {t("errorTitle")}
               </h3>
               <p className="mt-1 text-sm text-red-700 dark:text-red-400">
                 {error}

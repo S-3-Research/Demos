@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { verifyPassword, type DemoId, DEMOS } from '@/lib/demoAuth';
 
 interface DemoPasswordModalProps {
@@ -14,6 +15,7 @@ export default function DemoPasswordModal({
   onSuccess,
   onCancel,
 }: DemoPasswordModalProps) {
+  const t = useTranslations('demoPassword');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -32,7 +34,7 @@ export default function DemoPasswordModal({
     if (result.success) {
       onSuccess();
     } else {
-      setError(result.error || 'Incorrect password');
+      setError(result.error || t('incorrectPassword'));
       setPassword('');
     }
   };
@@ -44,7 +46,7 @@ export default function DemoPasswordModal({
           {demoInfo.name}
         </h2>
         <p className="text-gray-600 dark:text-gray-400 mb-6">
-          This demo is password protected. Please enter the password to continue.
+          {t('protectedIntro')}
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -53,7 +55,7 @@ export default function DemoPasswordModal({
               htmlFor="password"
               className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
             >
-              Password
+              {t('password')}
             </label>
             <input
               type="password"
@@ -61,7 +63,7 @@ export default function DemoPasswordModal({
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
-              placeholder="Enter password"
+              placeholder={t('enterPassword')}
               autoFocus
               disabled={isVerifying}
             />
@@ -78,7 +80,7 @@ export default function DemoPasswordModal({
               disabled={!password || isVerifying}
               className="flex-1 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-400 text-white font-medium py-2 px-4 rounded-lg transition-colors"
             >
-              {isVerifying ? 'Verifying...' : 'Unlock'}
+              {isVerifying ? t('verifying') : t('unlock')}
             </button>
             {onCancel && (
               <button
@@ -87,14 +89,14 @@ export default function DemoPasswordModal({
                 disabled={isVerifying}
                 className="px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 transition-colors"
               >
-                Cancel
+                {t('cancel')}
               </button>
             )}
           </div>
         </form>
 
         <p className="mt-4 text-xs text-gray-500 dark:text-gray-400">
-          Tip: Each demo has its own password, or use the master password to access all demos.
+          {t('tip')}
         </p>
       </div>
     </div>

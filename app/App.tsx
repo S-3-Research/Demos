@@ -2,6 +2,7 @@
 
 import { useCallback, useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
+import { useTranslations } from "next-intl";
 import { ChatKitPanel, type FactAction } from "@/components/ChatKitPanel";
 import { useColorScheme } from "@/contexts/ColorSchemeContext";
 import ResourcePanel from "@/components/ResourcePanel";
@@ -15,6 +16,8 @@ interface AppProps {
 }
 
 export default function App({ skipIntake = false, autoOpenMatch = false }: AppProps) {
+  const t = useTranslations("app");
+  const tc = useTranslations("common");
   const { scheme, setScheme } = useColorScheme();
   const [isResourcePanelOpen, setIsResourcePanelOpen] = useState(false);
   const { isLoaded, isSignedIn } = useUser();
@@ -244,7 +247,7 @@ export default function App({ skipIntake = false, autoOpenMatch = false }: AppPr
     return (
       <main className="flex flex-1 flex-col items-center justify-center">
         <div className="text-slate-500 dark:text-slate-400">
-          {!isLoaded ? 'Loading...' : 'Checking your preferences...'}
+          {!isLoaded ? tc('loading') : t('checkingPreferences')}
         </div>
       </main>
     );
@@ -310,7 +313,7 @@ export default function App({ skipIntake = false, autoOpenMatch = false }: AppPr
               ) : (
                 <div className="flex h-full items-center justify-center rounded-2xl bg-white shadow-sm dark:bg-slate-900">
                   <div className="text-center text-slate-500 dark:text-slate-400">
-                    Complete the intake form to start chatting
+                    {t('completeIntakeToChat')}
                   </div>
                 </div>
               )}

@@ -9,14 +9,17 @@ import {
   UserButton,
 } from "@clerk/nextjs";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
+import { useTranslations } from "next-intl";
 import { useColorScheme } from "@/contexts/ColorSchemeContext";
 import { useFontSize } from "@/contexts/FontSizeContext";
 import { useVoiceInputMode } from "@/contexts/VoiceInputModeContext";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 // Set to true to re-enable sign-in, false to show "coming soon" notice
 const SIGN_IN_ENABLED = false;
 
 export default function Header() {
+  const t = useTranslations("header");
   const [isOpen, setIsOpen] = useState(false);
   const [showSignInNotice, setShowSignInNotice] = useState(false);
   const { preference, setPreference } = useColorScheme();
@@ -59,7 +62,7 @@ export default function Header() {
                 <svg className="w-5 h-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
                     <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
                 </svg>
-                Home
+                {t("home")}
             </Link>
             
             <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
@@ -70,7 +73,7 @@ export default function Header() {
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
                             <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                         </svg>
-                        Settings
+                        {t("settings")}
                     </button>
                 </DropdownMenu.Trigger>
 
@@ -81,12 +84,12 @@ export default function Header() {
                       align="end"
                     >
                       <div className="px-3 py-2.5">
-                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Font Size</div>
+                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("fontSize")}</div>
                         <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
                             {([
-                                { value: "small", label: "A-", detail: "Small" },
-                                { value: "medium", label: "A", detail: "Medium" },
-                                { value: "large", label: "A+", detail: "Large" }
+                                { value: "small", label: "A-", detail: t("fontSmall") },
+                                { value: "medium", label: "A", detail: t("fontMedium") },
+                                { value: "large", label: "A+", detail: t("fontLarge") }
                             ] as const).map(({ value, label, detail }) => (
                                 <button
                                     key={value}
@@ -109,7 +112,7 @@ export default function Header() {
                       <DropdownMenu.Separator className="my-1 h-px bg-slate-100 dark:bg-slate-700" />
                       
                       <div className="px-3 py-2.5">
-                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Voice Input</div>
+                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("voiceInput")}</div>
                         <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
                             {[
                                 { value: "web-speech", label: "Web Speech", icon: "🌐" },
@@ -134,19 +137,23 @@ export default function Header() {
                       <DropdownMenu.Separator className="my-1 h-px bg-slate-100 dark:bg-slate-700" />
                       
                       <div className="px-3 py-2.5">
-                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Theme</div>
+                        <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">{t("theme")}</div>
                         <div className="flex bg-slate-100 dark:bg-slate-800 rounded-lg p-1">
-                            {['light', 'dark', 'system'].map((t) => (
+                            {([
+                                { value: 'light', label: t('themeLight') },
+                                { value: 'dark', label: t('themeDark') },
+                                { value: 'system', label: t('themeSystem') }
+                            ] as const).map(({ value, label }) => (
                                 <button
-                                    key={t}
-                                    onClick={() => handleThemeChange(t as 'light' | 'dark' | 'system')}
+                                    key={value}
+                                    onClick={() => handleThemeChange(value)}
                                     className={`flex-1 text-xs py-1.5 rounded-md capitalize transition-all ${
-                                        preference === t 
+                                        preference === value 
                                             ? 'bg-white dark:bg-slate-700 shadow-sm text-slate-900 dark:text-white font-medium ring-1 ring-black/5 dark:ring-white/10' 
                                             : 'text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 hover:bg-slate-200/50 dark:hover:bg-slate-700/50'
                                     }`}
                                 >
-                                    {t}
+                                    {label}
                                 </button>
                             ))}
                         </div>
@@ -166,7 +173,7 @@ export default function Header() {
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
                                 </svg>
                               </div>
-                              <span>General Preferences</span>
+                              <span>{t("generalPreferences")}</span>
                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                               </svg>
@@ -183,7 +190,7 @@ export default function Header() {
                                   <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
                                 </svg>
                               </div>
-                              <span>Personalization</span>
+                              <span>{t("personalization")}</span>
                               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="1.5" stroke="currentColor" className="w-3 h-3 ml-auto opacity-50 group-hover:opacity-100">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
                               </svg>
@@ -209,18 +216,21 @@ export default function Header() {
              </DropdownMenu.Trigger>
              <DropdownMenu.Portal>
                 <DropdownMenu.Content className="z-[60] min-w-[200px] rounded-xl border py-2 shadow-xl border-slate-200 bg-white/95 backdrop-blur-xl dark:border-slate-700 dark:bg-slate-900/95" align="end">
-                  <DropdownMenu.Item asChild><Link href="/" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Home</Link></DropdownMenu.Item>
-                  <DropdownMenu.Item asChild><Link href="/trial-chat/personalization" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Personalization</Link></DropdownMenu.Item>
-                  <DropdownMenu.Item asChild><Link href="/trial-chat/settings" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">Settings</Link></DropdownMenu.Item>
+                  <DropdownMenu.Item asChild><Link href="/" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">{t("home")}</Link></DropdownMenu.Item>
+                  <DropdownMenu.Item asChild><Link href="/trial-chat/personalization" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">{t("personalization")}</Link></DropdownMenu.Item>
+                  <DropdownMenu.Item asChild><Link href="/trial-chat/settings" className="flex items-center gap-2 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">{t("settings")}</Link></DropdownMenu.Item>
                 </DropdownMenu.Content>
              </DropdownMenu.Portal>
         </DropdownMenu.Root>
+
+        {/* Language Switcher */}
+        <LanguageSwitcher />
 
         {/* Theme Toggle Button (Quick access) */}
         <button 
             onClick={toggleTheme} 
             className="w-9 h-9 rounded-full border flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:shadow-md hover:shadow-slate-200 dark:bg-white/5 dark:border-white/20 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:shadow-black/20" 
-            title="Toggle Dark Mode"
+            title={t("toggleDarkMode")}
         >
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4 hidden dark:block text-amber-300">
                 <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59zM21.75 12a.75.75 0 01-.75.75h-2.25a.75.75 0 010-1.5H21a.75.75 0 01.75.75zM17.834 18.894a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 10-1.061 1.06l1.59 1.591zM12 18a.75.75 0 01.75.75V21a.75.75 0 01-1.5 0v-2.25A.75.75 0 0112 18zM7.758 17.303a.75.75 0 00-1.061-1.06l-1.591 1.59a.75.75 0 001.06 1.061l1.591-1.59zM6 12a.75.75 0 01-.75.75H3a.75.75 0 010-1.5h2.25A.75.75 0 016 12zM6.697 7.757a.75.75 0 001.06-1.06l-1.59-1.591a.75.75 0 00-1.061 1.06l1.59 1.591z" />
@@ -234,7 +244,7 @@ export default function Header() {
         <button
             onClick={() => setFontSize(fontSize === 'small' ? 'medium' : fontSize === 'medium' ? 'large' : 'small')}
             className="w-9 h-9 rounded-full border flex items-center justify-center transition-all duration-200 hover:scale-110 active:scale-95 bg-slate-100 border-slate-300 text-slate-600 hover:bg-slate-200 hover:shadow-md hover:shadow-slate-200 dark:bg-white/5 dark:border-white/20 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:shadow-black/20"
-            title={`Font size: ${fontSize}`}
+            title={t("fontSizeTitle", { size: fontSize === 'small' ? t('fontSmall') : fontSize === 'medium' ? t('fontMedium') : t('fontLarge') })}
         >
             <span className="font-bold select-none leading-none text-[13px]">
                 {fontSize === 'small' ? 'A-' : fontSize === 'medium' ? 'A' : 'A+'}
@@ -279,8 +289,8 @@ export default function Header() {
             </div>
             {showSignInNotice && (
                 <div className="absolute right-0 top-11 z-[70] w-56 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 shadow-xl px-3.5 py-3 text-xs text-slate-600 dark:text-slate-300 animate-in fade-in-0 zoom-in-95">
-                    <div className="font-semibold text-slate-800 dark:text-white mb-1">Sign-in coming soon</div>
-                    Sign-in is temporarily disabled. Stay tuned!
+                    <div className="font-semibold text-slate-800 dark:text-white mb-1">{t("signInComingSoon")}</div>
+                    {t("signInDisabled")}
                 </div>
             )}
         </div>

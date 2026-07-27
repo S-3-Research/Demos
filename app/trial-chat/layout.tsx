@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import DemoPasswordModal from '@/components/DemoPasswordModal';
 import { isDemoUnlockedClient } from '@/lib/demoAuth';
+import { LocaleProvider } from '@/contexts/LocaleContext';
 
 export default function TrialChatLayout({
   children,
@@ -31,11 +33,37 @@ export default function TrialChatLayout({
     router.push('/');
   };
 
+  return (
+    <LocaleProvider>
+      <TrialChatLayoutInner
+        isUnlocked={isUnlocked}
+        onSuccess={handleSuccess}
+        onCancel={handleCancel}
+      >
+        {children}
+      </TrialChatLayoutInner>
+    </LocaleProvider>
+  );
+}
+
+function TrialChatLayoutInner({
+  isUnlocked,
+  onSuccess,
+  onCancel,
+  children,
+}: {
+  isUnlocked: boolean | null;
+  onSuccess: () => void;
+  onCancel: () => void;
+  children: React.ReactNode;
+}) {
+  const t = useTranslations('common');
+
   // Show loading state while checking
   if (isUnlocked === null) {
     return (
       <div className="h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="text-gray-600 dark:text-gray-400">Loading...</div>
+        <div className="text-gray-600 dark:text-gray-400">{t('loading')}</div>
       </div>
     );
   }
@@ -45,8 +73,8 @@ export default function TrialChatLayout({
     return (
       <DemoPasswordModal
         demoId="trial-chat"
-        onSuccess={handleSuccess}
-        onCancel={handleCancel}
+        onSuccess={onSuccess}
+        onCancel={onCancel}
       />
     );
   }

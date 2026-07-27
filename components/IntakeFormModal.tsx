@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import type { UserRole, ResponseStyle, UserIntent, IntakeData } from "@/lib/types/intake";
 import { INTAKE_STORAGE_KEY } from "@/lib/types/intake";
 
@@ -10,6 +11,7 @@ interface IntakeFormModalProps {
 }
 
 export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
+  const t = useTranslations("intake");
   const [step, setStep] = useState(1);
   const [intent, setIntent] = useState<UserIntent | null>('learn_about_alzheimer');
   const [role, setRole] = useState<UserRole | null>('user');
@@ -93,10 +95,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
           <div className="space-y-6">
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                Welcome! 👋
+                {t("welcome")}
               </h2>
               <p className="text-gray-600 dark:text-gray-300">
-                What brings you here today?
+                {t("whatBringsYou")}
               </p>
             </div>
 
@@ -107,12 +109,12 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-blue-600 dark:text-blue-400">
-                    Learn About Alzheimer&apos;s Disease
+                    {t("intentLearnAd")}
                   </span>
-                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">Default</span>
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">{t("default")}</span>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  I want to learn about Alzheimer&apos;s disease and ADRD
+                  {t("intentLearnAdDesc")}
                 </div>
               </button>
 
@@ -121,10 +123,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 className="w-full p-4 text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
               >
                 <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Find Suitable Clinical Trials
+                  {t("intentFindTrials")}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  Help me search for and match with clinical trials
+                  {t("intentFindTrialsDesc")}
                 </div>
               </button>
 
@@ -133,10 +135,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 className="w-full p-4 text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
               >
                 <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Learn About Clinical Trials
+                  {t("intentLearnTrials")}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  I want to understand what clinical trials are
+                  {t("intentLearnTrialsDesc")}
                 </div>
               </button>
             </div>
@@ -145,7 +147,7 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
               onClick={handleSkipAll}
               className="w-full text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
             >
-              Skip for now
+              {t("skipForNow")}
             </button>
           </div>
         )}
@@ -155,10 +157,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
           <div className="space-y-6">
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                Who are you looking for?
+                {t("whoLookingFor")}
               </h2>
               <p className="text-gray-600 dark:text-gray-300">
-                This helps us tailor our responses to your needs
+                {t("tailorResponses")}
               </p>
             </div>
 
@@ -169,12 +171,12 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-blue-600 dark:text-blue-400">
-                    Myself
+                    {t("myself")}
                   </span>
-                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">Default</span>
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">{t("default")}</span>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  I&apos;m looking for information for myself
+                  {t("myselfDesc")}
                 </div>
               </button>
 
@@ -183,10 +185,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 className="w-full p-4 text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
               >
                 <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Someone else
+                  {t("someoneElse")}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  I&apos;m helping someone else find information
+                  {t("someoneElseDesc")}
                 </div>
               </button>
             </div>
@@ -196,13 +198,13 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 onClick={() => setStep(1)}
                 className="flex-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
-                ← Back
+                {t("back")}
               </button>
               <button
                 onClick={handleSkipFromStep2}
                 className="flex-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
-                Skip for now
+                {t("skipForNow")}
               </button>
             </div>
           </div>
@@ -213,10 +215,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
           <div className="space-y-6">
             <div>
               <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
-                Communication Style
+                {t("commStyle")}
               </h2>
               <p className="text-gray-600 dark:text-gray-300">
-                How would you prefer to receive information?
+                {t("howPrefer")}
               </p>
             </div>
 
@@ -226,10 +228,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 className="w-full p-4 text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
               >
                 <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Brief & Direct
+                  {t("brief")}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  Get straight to the point with essential information
+                  {t("briefDesc")}
                 </div>
               </button>
 
@@ -239,12 +241,12 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
               >
                 <div className="flex items-center gap-2">
                   <span className="font-medium text-blue-600 dark:text-blue-400">
-                    Balanced
+                    {t("balanced")}
                   </span>
-                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">Default</span>
+                  <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">{t("default")}</span>
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  A good mix of detail and clarity
+                  {t("balancedDesc")}
                 </div>
               </button>
 
@@ -253,10 +255,10 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 className="w-full p-4 text-left rounded-xl border-2 border-gray-200 dark:border-gray-600 hover:border-blue-500 dark:hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-all group"
               >
                 <div className="font-medium text-gray-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400">
-                  Detailed & Comprehensive
+                  {t("detailed")}
                 </div>
                 <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                  In-depth explanations with context and examples
+                  {t("detailedDesc")}
                 </div>
               </button>
             </div>
@@ -266,13 +268,13 @@ export function IntakeFormModal({ onComplete, onSkip }: IntakeFormModalProps) {
                 onClick={() => setStep(2)}
                 className="flex-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
-                ← Back
+                {t("back")}
               </button>
               <button
                 onClick={handleSkipFromStep3}
                 className="flex-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors"
               >
-                Skip for now
+                {t("skipForNow")}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { UserRole, ResponseStyle, UserIntent, IntakeData } from "@/lib/types/intake";
 
 interface IntakeFormEditProps {
@@ -11,6 +12,7 @@ interface IntakeFormEditProps {
 }
 
 export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false }: IntakeFormEditProps) {
+  const t = useTranslations("intake");
   const [role, setRole] = useState<UserRole | null>(initialData.role);
   const [responseStyle, setResponseStyle] = useState<ResponseStyle | null>(initialData.response_style);
   const [intent, setIntent] = useState<UserIntent | null>(initialData.intent);
@@ -36,10 +38,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-            Who are you looking for information for?
+            {t("whoLookingForInfo")}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            This helps us tailor our responses to your needs
+            {t("tailorResponses")}
           </p>
         </div>
 
@@ -57,10 +59,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Myself
+              {t("myself")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              I&apos;m looking for information for myself
+              {t("myselfDesc")}
             </div>
           </button>
 
@@ -77,10 +79,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Someone else
+              {t("someoneElse")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              I&apos;m helping someone else to find information
+              {t("someoneElseDesc")}
             </div>
           </button>
         </div>
@@ -90,10 +92,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-            Communication Style
+            {t("commStyle")}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            How would you prefer to receive information?
+            {t("howPrefer")}
           </p>
         </div>
 
@@ -111,10 +113,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Brief & Direct
+              {t("brief")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Get straight to the point with essential information
+              {t("briefDesc")}
             </div>
           </button>
 
@@ -131,10 +133,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Balanced
+              {t("balanced")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              A good mix of detail and clarity
+              {t("balancedDesc")}
             </div>
           </button>
 
@@ -151,10 +153,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Detailed & Comprehensive
+              {t("detailed")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              In-depth explanations with context and examples
+              {t("detailedDesc")}
             </div>
           </button>
         </div>
@@ -164,10 +166,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
       <div className="space-y-4">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">
-            Your Goal
+            {t("yourGoal")}
           </h3>
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            What brings you here today?
+            {t("whatBringsYou")}
           </p>
         </div>
 
@@ -185,11 +187,11 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Learn About Alzheimer&apos;s Disease
-              <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">Default</span>
+              {t("intentLearnAd")}
+              <span className="text-xs font-medium px-1.5 py-0.5 rounded bg-blue-100 dark:bg-blue-800 text-blue-600 dark:text-blue-300">{t("default")}</span>
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              I want to learn about Alzheimer&apos;s disease and ADRD
+              {t("intentLearnAdDesc")}
             </div>
           </button>
 
@@ -206,10 +208,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Find Suitable Clinical Trials
+              {t("intentFindTrials")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              Help me search for and match with clinical trials
+              {t("intentFindTrialsDesc")}
             </div>
           </button>
 
@@ -226,10 +228,10 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
                 ? 'text-blue-600 dark:text-blue-400'
                 : 'text-gray-900 dark:text-white'
             }`}>
-              Learn About Clinical Trials
+              {t("intentLearnTrials")}
             </div>
             <div className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              I want to understand what clinical trials are
+              {t("intentLearnTrialsDesc")}
             </div>
           </button>
         </div>
@@ -242,20 +244,20 @@ export function IntakeFormEdit({ initialData, onSave, onCancel, isSaving = false
           disabled={isSaving}
           className="flex-1 px-4 py-2.5 rounded-lg border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 transition disabled:opacity-50"
         >
-          Cancel
+          {t("cancel")}
         </button>
         <button
           onClick={handleSave}
           disabled={!hasChanges || isSaving}
           className="flex-1 px-4 py-2.5 rounded-lg bg-blue-500 hover:bg-blue-600 text-white font-medium transition disabled:opacity-50 disabled:cursor-not-allowed"
         >
-          {isSaving ? 'Saving...' : 'Save Changes'}
+          {isSaving ? t('saving') : t('saveChanges')}
         </button>
       </div>
 
       {hasChanges && (
         <p className="text-sm text-amber-600 dark:text-amber-400 text-center">
-          💡 Your next chat will use these new preferences
+          {t("nextChatNote")}
         </p>
       )}
     </div>

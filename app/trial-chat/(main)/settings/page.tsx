@@ -3,11 +3,13 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { IntakeFormEdit } from "@/components/IntakeFormEdit";
 import type { IntakeData } from "@/lib/types/intake";
 import { INTAKE_STORAGE_KEY } from "@/lib/types/intake";
 
 export default function SettingsPage() {
+  const t = useTranslations("settings");
   const { isLoaded, isSignedIn } = useUser();
   const router = useRouter();
   const [intakeData, setIntakeData] = useState<IntakeData | null>(null);
@@ -105,7 +107,7 @@ export default function SettingsPage() {
   if (!isLoaded || isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="text-lg text-slate-600 dark:text-slate-400">Loading preferences...</div>
+        <div className="text-lg text-slate-600 dark:text-slate-400">{t("loadingPreferences")}</div>
       </div>
     );
   }
@@ -116,12 +118,10 @@ export default function SettingsPage() {
         <div className="rounded-2xl bg-white/50 backdrop-blur-xl border border-slate-200/50 shadow-sm dark:bg-slate-900/50 dark:border-slate-800/50 p-6 sm:p-8">
           <div className="mb-8">
           <h1 className="text-3xl font-bold text-slate-900 dark:text-white">
-            General Preferences
+            {t("title")}
           </h1>
           <p className="mt-2 text-slate-600 dark:text-slate-400">
-            {isSignedIn 
-              ? "Update your chat preferences. Changes will apply to new conversations."
-              : "Update your chat preferences. Sign in to save them across devices."}
+            {isSignedIn ? t("subtitleSignedIn") : t("subtitleSignedOut")}
           </p>
         </div>
 
@@ -135,13 +135,13 @@ export default function SettingsPage() {
         ) : (
           <div className="text-center py-12">
             <p className="text-slate-600 dark:text-slate-400 mb-4">
-              No preferences found. Complete the intake form to get started.
+              {t("noPreferences")}
             </p>
             <button
               onClick={() => router.push("/trial-chat/chat")}
               className="px-4 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded-lg transition shadow-sm"
             >
-              Go to Chat
+              {t("goToChat")}
             </button>
           </div>
         )}
