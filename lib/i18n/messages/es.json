@@ -192,6 +192,7 @@
     "clear": "borrar",
     "matchButton": "Encuéntrame ensayos",
     "matchButtonAria": "Buscar ensayos clínicos compatibles",
-    "chatPanelLabel": "Panel de chat"
+    "chatPanelLabel": "Panel de chat",
+    "autoMessage": "Tengo {age} años, soy {gender} y vivo en el código postal {zip}. Por favor, ayúdame a encontrar ensayos clínicos compatibles."
   }
 }

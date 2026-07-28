@@ -192,6 +192,7 @@
     "clear": "clear",
     "matchButton": "Match me to trials",
     "matchButtonAria": "Find matching clinical trials",
-    "chatPanelLabel": "Chat Panel"
+    "chatPanelLabel": "Chat Panel",
+    "autoMessage": "I am a {age}-year-old {gender}, living in ZIP code {zip}. Please help me find matching clinical trials."
   }
 }

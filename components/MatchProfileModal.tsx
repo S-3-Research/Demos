@@ -16,7 +16,7 @@ interface MatchProfileModalProps {
   onClose: () => void;
 }
 
-// English labels are used for the message sent to the AI workflow
+// Gender option keys map to translation keys in the "match" namespace (male/female/nonBinary/preferNotToSay)
 const GENDER_OPTIONS = [
   { value: "male", label: "Male", key: "male" },
   { value: "female", label: "Female", key: "female" },
@@ -72,8 +72,9 @@ export function MatchProfileModal({ onConfirm, onClose }: MatchProfileModalProps
       localStorage.setItem(MATCH_PROFILE_KEY, JSON.stringify(profile));
     }
 
-    const genderLabel = GENDER_OPTIONS.find((g) => g.value === gender)?.label ?? gender;
-    const message = `I am a ${age}-year-old ${genderLabel.toLowerCase()}, living in ZIP code ${zipcode.trim()}. Please help me find matching clinical trials.`;
+    const genderOption = GENDER_OPTIONS.find((g) => g.value === gender);
+    const genderLabel = genderOption ? t(genderOption.key).toLowerCase() : gender;
+    const message = t("autoMessage", { age, gender: genderLabel, zip: zipcode.trim() });
 
     onConfirm(profile, message);
   };

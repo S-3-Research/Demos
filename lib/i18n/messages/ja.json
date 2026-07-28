@@ -192,6 +192,7 @@
     "clear": "クリア",
     "matchButton": "あなたに合う治験を探す",
     "matchButtonAria": "該当する臨床試験を探す",
-    "chatPanelLabel": "チャットパネル"
+    "chatPanelLabel": "チャットパネル",
+    "autoMessage": "私は{age}歳の{gender}で、郵便番号{zip}に住んでいます。該当する臨床試験を探すのを手伝ってください。"
   }
 }
