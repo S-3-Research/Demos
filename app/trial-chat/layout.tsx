@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import DemoPasswordModal from '@/components/DemoPasswordModal';
 import { isDemoUnlockedClient } from '@/lib/demoAuth';
-import { LocaleProvider } from '@/contexts/LocaleContext';
 
 export default function TrialChatLayout({
   children,
@@ -34,15 +33,13 @@ export default function TrialChatLayout({
   };
 
   return (
-    <LocaleProvider>
-      <TrialChatLayoutInner
-        isUnlocked={isUnlocked}
-        onSuccess={handleSuccess}
-        onCancel={handleCancel}
-      >
-        {children}
-      </TrialChatLayoutInner>
-    </LocaleProvider>
+    <TrialChatLayoutInner
+      isUnlocked={isUnlocked}
+      onSuccess={handleSuccess}
+      onCancel={handleCancel}
+    >
+      {children}
+    </TrialChatLayoutInner>
   );
 }
 

@@ -9,6 +9,7 @@ import { VoiceInputModeProvider } from "@/contexts/VoiceInputModeContext";
 import { ColorSchemeProvider } from "@/contexts/ColorSchemeContext";
 import { ThemeScript } from "@/components/ThemeScript";
 import { LOCALE_STORAGE_KEY, isSupportedLocale } from "@/lib/i18n/config";
+import { LocaleProvider } from "@/contexts/LocaleContext";
 
 const CLERK_LOCALIZATIONS = {
   en: enUS,
@@ -48,13 +49,15 @@ export default async function RootLayout({
           />
         </head>
         <body className="antialiased min-h-screen flex flex-col bg-slate-950">
-          <ColorSchemeProvider>
-            <FontSizeProvider>
-              <VoiceInputModeProvider>
-                {children}
-              </VoiceInputModeProvider>
-            </FontSizeProvider>
-          </ColorSchemeProvider>
+          <LocaleProvider>
+            <ColorSchemeProvider>
+              <FontSizeProvider>
+                <VoiceInputModeProvider>
+                  {children}
+                </VoiceInputModeProvider>
+              </FontSizeProvider>
+            </ColorSchemeProvider>
+          </LocaleProvider>
         </body>
       </html>
     </ClerkProvider>
