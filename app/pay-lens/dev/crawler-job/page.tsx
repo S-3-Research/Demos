@@ -17,18 +17,20 @@ interface CrawlJob {
   status: JobStatus
   configKey?: string
   submittedAt?: number
-  completedAt?: number
+  completedAt?: number | null
   stoppedAt?: number
   createdAt?: number
   startedAt?: number
-  logStreamName?: string
+  logStreamName?: string | null
   exitCode?: number | null
   statusReason?: string | null
   stoppedReason?: string | null
-  errorSummary?: string | null
+  /** Up to 10 error messages from the crawl (spec: array of strings) */
+  errorSummary?: string[] | null
   visitedCount?: number
   discoveredCount?: number
   batchDetail?: { status: string; logStreamName?: string; statusReason?: string } | null
+  /** Presigned S3 URLs (valid 15 min) */
   s3Paths?: {
     result_json?: string
     result_excel?: string
@@ -36,6 +38,18 @@ interface CrawlJob {
     [key: string]: string | undefined
   }
   jobName?: string
+}
+
+interface SummaryMeta {
+  requestId?: string | null
+  from?: string
+  to?: string
+  hostname?: string | null
+  status?: string | null
+  total?: number
+  byStatus?: Record<string, number>
+  nextToken?: string | null
+  partial?: boolean
 }
 
 interface ConfigItem {
@@ -112,6 +126,17 @@ function jobDuration(job: CrawlJob): string | null {
   return inProg ? `⏱ ${str}` : str
 }
 
+/** Numeric duration in seconds, for sorting (mirrors jobDuration's logic). */
+function jobDurationSeconds(job: CrawlJob): number | null {
+  const start = toMs(job.submittedAt) ?? toMs(job.createdAt)
+  if (!start) return null
+  const inProg = ['SUBMITTED','PENDING','RUNNABLE','STARTING','RUNNING'].includes(job.status)
+  const end = inProg ? Date.now() : (toMs(job.completedAt) ?? toMs(job.stoppedAt))
+  if (!end) return null
+  const s = Math.round((end - start) / 1000)
+  return s < 0 ? null : s
+}
+
 function cwLogUrl(logStreamName: string): string {
   const group = '$252Faws$252Fbatch$252Fjob'
   const stream = logStreamName.replace(/\//g, '$252F')
@@ -121,6 +146,52 @@ function cwLogUrl(logStreamName: string): string {
 function configShortName(key?: string) {
   if (!key) return '—'
   return key.split('/').pop()?.replace(/\.yaml$/, '') ?? key
+}
+
+// The API only persists 4 raw status values in DynamoDB (SUBMITTED | RUNNING |
+// SUCCEEDED | FAILED), and in practice every non-terminal job — regardless of
+// its live AWS Batch phase (PENDING/RUNNABLE/STARTING/RUNNING) — is recorded
+// as SUBMITTED until it finishes. So "RUNNING" isn't a usable server filter
+// value either. We simplify the UI to 3 user-facing buckets that map cleanly
+// onto what the backend can actually filter on.
+type FilterStatus = 'IN_PROGRESS' | 'SUCCEEDED' | 'FAILED'
+
+const FILTER_STATUS_CONFIG: Record<FilterStatus, { label: string }> = {
+  IN_PROGRESS: { label: 'In Progress' },
+  SUCCEEDED:   { label: 'Succeeded' },
+  FAILED:      { label: 'Failed' },
+}
+
+/** Maps a UI-facing filter bucket to the actual `status` value the API understands. */
+function filterStatusToServerStatus(f: FilterStatus): JobStatus {
+  return f === 'IN_PROGRESS' ? 'SUBMITTED' : f
+}
+
+type SortField = 'submittedAt' | 'completedAt' | 'hostname' | 'status' | 'visitedCount' | 'discoveredCount' | 'configKey' | 'duration'
+type SortDir = 'asc' | 'desc'
+
+const SORT_FIELD_LABELS: Record<SortField, string> = {
+  submittedAt:    'Submitted',
+  completedAt:    'Completed',
+  hostname:       'Hostname',
+  status:         'Status',
+  visitedCount:   'Visited',
+  discoveredCount:'Discovered',
+  configKey:      'Config',
+  duration:       'Duration',
+}
+
+function sortValue(job: CrawlJob, field: SortField): number | string {
+  switch (field) {
+    case 'submittedAt':     return toMs(job.submittedAt) ?? toMs(job.createdAt) ?? -Infinity
+    case 'completedAt':     return toMs(job.completedAt) ?? toMs(job.stoppedAt) ?? -Infinity
+    case 'hostname':        return (job.hostname ?? (() => { try { return new URL(job.url ?? '').hostname } catch { return '' } })()).toLowerCase()
+    case 'status':          return job.status
+    case 'visitedCount':    return job.visitedCount ?? -Infinity
+    case 'discoveredCount': return job.discoveredCount ?? -Infinity
+    case 'configKey':       return (job.configKey ?? '').toLowerCase()
+    case 'duration':        return jobDurationSeconds(job) ?? -Infinity
+  }
 }
 
 const css = `
@@ -198,9 +269,15 @@ export default function CrawlerJobPage() {
   const [timeRange, setTimeRange] = useState<TimeRange>('7d')
   const [customFrom, setCustomFrom] = useState('')
   const [customTo, setCustomTo] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'' | FilterStatus>('')
+  const [hostnameFilter, setHostnameFilter] = useState('')
   const [filterText, setFilterText] = useState('')
   const [expandedJob, setExpandedJob] = useState<string | null>(null)
   const [artifactLoading, setArtifactLoading] = useState<string | null>(null)
+  const [isPartial, setIsPartial] = useState(false)
+  const [serverTotal, setServerTotal] = useState<number | null>(null)
+  const [sortField, setSortField] = useState<SortField>('completedAt')
+  const [sortDir, setSortDir] = useState<SortDir>('desc')
 
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
 
@@ -228,27 +305,53 @@ export default function CrawlerJobPage() {
         '30d': now - 30 * 86400000,
         '90d': now - 90 * 86400000,
       }
-      const qs = new URLSearchParams({ limit: '100', includeBatchDetail: 'true' })
+      const baseParams: Record<string, string> = { limit: '100', includeBatchDetail: 'true' }
       if (timeRange !== 'custom') {
-        qs.set('from', new Date(fromMs[timeRange]).toISOString().slice(0, 10))
+        baseParams.from = new Date(fromMs[timeRange]).toISOString().slice(0, 10)
       } else {
-        if (customFrom) qs.set('from', customFrom)
-        if (customTo)   qs.set('to',   customTo)
+        if (customFrom) baseParams.from = customFrom
+        if (customTo)   baseParams.to   = customTo
       }
-      const r = await apiFetch(`${API_BASE}/results/summary?${qs}`)
-      const data = await r.json()
-      const raw: CrawlJob[] = data.jobs ?? data.items ?? (Array.isArray(data) ? data : [])
-      setJobs(raw.sort((a, b) => (b.submittedAt ?? b.createdAt ?? 0) - (a.submittedAt ?? a.createdAt ?? 0)))
+      if (statusFilter) {
+        baseParams.status = filterStatusToServerStatus(statusFilter)
+      }
+      if (hostnameFilter.trim()) baseParams.hostname = hostnameFilter.trim()
+
+      // The API paginates via meta.nextToken — a single request with a fixed
+      // limit only returns one page, which previously caused missing rows for
+      // time ranges with >100 jobs. Loop until nextToken is null/absent.
+      const allJobs: CrawlJob[] = []
+      let nextToken: string | null | undefined = undefined
+      let partial = false
+      let total: number | null = null
+      let guard = 0
+      do {
+        const qs = new URLSearchParams(baseParams)
+        if (nextToken) qs.set('nextToken', nextToken)
+        const r = await apiFetch(`${API_BASE}/results/summary?${qs}`)
+        const data = await r.json()
+        const pageJobs: CrawlJob[] = data.jobs ?? data.items ?? (Array.isArray(data) ? data : [])
+        allJobs.push(...pageJobs)
+        const meta: SummaryMeta | undefined = data.meta
+        if (meta?.partial) partial = true
+        if (meta?.total != null) total = meta.total
+        nextToken = meta?.nextToken ?? null
+        guard++
+      } while (nextToken && guard < 50)
+
+      setIsPartial(partial)
+      setServerTotal(total)
+      setJobs(allJobs.sort((a, b) => (b.submittedAt ?? b.createdAt ?? 0) - (a.submittedAt ?? a.createdAt ?? 0)))
     } finally {
       setLoading(false)
     }
-  }, [timeRange, customFrom, customTo])
+  }, [timeRange, customFrom, customTo, statusFilter, hostnameFilter])
 
   useEffect(() => { fetchSummary() }, [fetchSummary])
 
   useEffect(() => {
     if (autoRefresh) {
-      pollingRef.current = setInterval(fetchSummary, 20000)
+      pollingRef.current = setInterval(fetchSummary, 60000)
     } else {
       if (pollingRef.current) clearInterval(pollingRef.current)
     }
@@ -323,17 +426,36 @@ export default function CrawlerJobPage() {
     failed: jobs.filter(j => j.status === 'FAILED').length,
   }
 
-  const filteredJobs = filterText.trim()
-    ? (() => {
-        const q = filterText.toLowerCase()
-        return jobs.filter(j =>
-          j.url?.toLowerCase().includes(q) ||
-          j.hostname?.toLowerCase().includes(q) ||
-          j.configKey?.toLowerCase().includes(q) ||
-          j.jobId?.toLowerCase().includes(q)
-        )
-      })()
-    : jobs
+  const filteredJobs = (() => {
+    let result = jobs
+    if (filterText.trim()) {
+      const q = filterText.toLowerCase()
+      result = result.filter(j =>
+        j.url?.toLowerCase().includes(q) ||
+        j.hostname?.toLowerCase().includes(q) ||
+        j.configKey?.toLowerCase().includes(q) ||
+        j.jobId?.toLowerCase().includes(q)
+      )
+    }
+    const dir = sortDir === 'asc' ? 1 : -1
+    result = [...result].sort((a, b) => {
+      const av = sortValue(a, sortField)
+      const bv = sortValue(b, sortField)
+      if (av < bv) return -1 * dir
+      if (av > bv) return 1 * dir
+      return 0
+    })
+    return result
+  })()
+
+  const handleSort = (field: SortField) => {
+    if (field === sortField) {
+      setSortDir(d => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSortField(field)
+      setSortDir('desc')
+    }
+  }
 
   return (
     <div className="sc-page">
@@ -424,15 +546,26 @@ export default function CrawlerJobPage() {
             )}
             <label className="toggle-auto" onClick={() => setAutoRefresh(v => !v)}>
               <div className={`toggle-track${autoRefresh ? ' on' : ''}`}><div className="toggle-thumb" /></div>
-              Auto (20s)
+              Auto (1m)
             </label>
             <button className="refresh-btn" onClick={fetchSummary} disabled={loading}>
               {loading ? <span className="spinner spinner-dark" /> : '↻'} Refresh
             </button>
+            <select className="select" style={{ fontSize: 12 }} value={statusFilter}
+              onChange={e => setStatusFilter(e.target.value as '' | FilterStatus)}>
+              <option value="">All statuses</option>
+              {(['IN_PROGRESS','SUCCEEDED','FAILED'] as FilterStatus[]).map(s => (
+                <option key={s} value={s}>{FILTER_STATUS_CONFIG[s].label}</option>
+              ))}
+            </select>
+            <input className="input" style={{ width: 160, padding: '6px 10px', fontSize: 12 }}
+              placeholder="Hostname (server filter)" value={hostnameFilter}
+              onChange={e => setHostnameFilter(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && fetchSummary()} />
             <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
               <span style={{ position: 'absolute', left: 9, fontSize: 12, color: '#86868b', pointerEvents: 'none' }}>🔍</span>
               <input className="input" style={{ paddingLeft: 28, width: 200, padding: '6px 10px 6px 28px', fontSize: 12 }}
-                placeholder="Filter hostname, URL, config…" value={filterText} onChange={e => setFilterText(e.target.value)} />
+                placeholder="Filter URL, config, jobId…" value={filterText} onChange={e => setFilterText(e.target.value)} />
               {filterText && (
                 <button onClick={() => setFilterText('')} style={{ position: 'absolute', right: 8, background: 'none', border: 'none', cursor: 'pointer', fontSize: 13, color: '#86868b', lineHeight: 1, padding: 0 }}>✕</button>
               )}
@@ -451,14 +584,31 @@ export default function CrawlerJobPage() {
                 <thead>
                   <tr>
                     <th>Job ID</th>
-                    <th>Hostname</th>
+                    <th onClick={() => handleSort('hostname')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Hostname{sortField === 'hostname' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
                     <th>URL</th>
-                    <th>Config</th>
-                    <th>Status</th>
-                    <th>Submitted</th>
-                    <th>Duration</th>
-                    <th style={{ textAlign: 'right' }}>Visited</th>
-                    <th style={{ textAlign: 'right' }}>Discovered</th>
+                    <th onClick={() => handleSort('configKey')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Config{sortField === 'configKey' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th onClick={() => handleSort('status')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Status{sortField === 'status' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th onClick={() => handleSort('submittedAt')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Submitted{sortField === 'submittedAt' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th onClick={() => handleSort('completedAt')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Completed{sortField === 'completedAt' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th onClick={() => handleSort('duration')} style={{ cursor: 'pointer', userSelect: 'none' }}>
+                      Duration{sortField === 'duration' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th style={{ textAlign: 'right', cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('visitedCount')}>
+                      Visited{sortField === 'visitedCount' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
+                    <th style={{ textAlign: 'right', cursor: 'pointer', userSelect: 'none' }} onClick={() => handleSort('discoveredCount')}>
+                      Discovered{sortField === 'discoveredCount' ? (sortDir === 'asc' ? ' ▲' : ' ▼') : ''}
+                    </th>
                     <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
@@ -490,6 +640,7 @@ export default function CrawlerJobPage() {
                           </td>
                           <td><StatusBadge status={job.status} /></td>
                           <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{fmtTime(job.submittedAt ?? job.createdAt)}</td>
+                          <td className="mono" style={{ whiteSpace: 'nowrap', fontSize: 11 }}>{fmtTime(job.completedAt ?? job.stoppedAt)}</td>
                           <td className="mono" style={{ fontSize: 11, color: inProgress ? '#8e6000' : undefined }}>{dur ?? '—'}</td>
                           <td className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{job.visitedCount != null ? job.visitedCount.toLocaleString() : '—'}</td>
                           <td className="mono" style={{ fontSize: 11, textAlign: 'right' }}>{job.discoveredCount != null ? job.discoveredCount.toLocaleString() : '—'}</td>
@@ -506,7 +657,7 @@ export default function CrawlerJobPage() {
 
                         {isOpen && (
                           <tr className="expand-row">
-                            <td colSpan={10}>
+                            <td colSpan={11}>
                               <div className="expand-inner">
                                 <div className="kv-grid" style={{ marginBottom: 14 }}>
                                   <div className="kv"><div className="kv-label">Full Job ID</div><div className="kv-val mono">{job.jobId}</div></div>
@@ -549,10 +700,12 @@ export default function CrawlerJobPage() {
                                       <div className="kv-val" style={{ color: '#8e6000' }}>{job.stoppedReason}</div>
                                     </div>
                                   )}
-                                  {job.errorSummary && (
+                                  {job.errorSummary && job.errorSummary.length > 0 && (
                                     <div className="kv" style={{ gridColumn: '1 / -1' }}>
-                                      <div className="kv-label">Error Summary</div>
-                                      <div className="kv-val mono" style={{ color: '#b52a1c', fontSize: 11, wordBreak: 'break-all' }}>{job.errorSummary}</div>
+                                      <div className="kv-label">Error Summary ({job.errorSummary.length})</div>
+                                      <div className="kv-val mono" style={{ color: '#b52a1c', fontSize: 11, wordBreak: 'break-all', display: 'flex', flexDirection: 'column', gap: 3 }}>
+                                        {job.errorSummary.map((msg, i) => <span key={i}>{msg}</span>)}
+                                      </div>
                                     </div>
                                   )}
                                 </div>
@@ -606,8 +759,16 @@ export default function CrawlerJobPage() {
           )}
         </div>
 
+        {isPartial && (
+          <div className="alert alert-err" style={{ marginTop: 12 }}>
+            ⚠️ Some results are partial — one or more AWS Batch describeJobs calls failed after retries,
+            so those jobs show DynamoDB-only data (no live batch status/log stream).
+          </div>
+        )}
+
         <div style={{ marginTop: 12, fontSize: 11.5, color: '#86868b' }}>
           {filterText ? `${filteredJobs.length} of ${jobs.length} jobs` : `${jobs.length} jobs`}
+          {serverTotal != null && serverTotal !== jobs.length ? ` (server reports ${serverTotal} total)` : ''}
           {' '}· source: <span className="mono">/results/summary</span>
           {' '}· results stored in S3 · DDB records expire after 90 days
         </div>
