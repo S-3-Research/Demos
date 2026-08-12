@@ -37,8 +37,8 @@ export interface ClinicalTrial {
   min_age: number;
   max_age: number;
   standard_age: string[];
-  phases: string[];
-  intervention_types: string[];
+  phases: string[] | null;
+  intervention_types: string[] | null;
   eligibility_summary: string;
   study_type: string;
   allow_healthy_volunteers: boolean;
@@ -46,8 +46,8 @@ export interface ClinicalTrial {
 
 export interface TrialMatch {
   clinical_trial: ClinicalTrial;
-  reports: TrialReport[];
-  matched_locations: MatchedLocation[];
+  reports: TrialReport[] | null;
+  matched_locations: MatchedLocation[] | null;
   rank: number;
 }
 
@@ -292,14 +292,16 @@ export function TrialsPanel({ trials, filters, total, onClose, onEditFilters, on
             };
 
             // Nearest location by distance
+            const matchedLocations = trial.matched_locations ?? [];
             const nearest =
-              trial.matched_locations.length > 0
-                ? trial.matched_locations.reduce((a, b) =>
+              matchedLocations.length > 0
+                ? matchedLocations.reduce((a, b) =>
                     a.distance.value < b.distance.value ? a : b
                   )
                 : null;
 
-            const allPassed = trial.reports.every((r) => r.result);
+            const reports = trial.reports ?? [];
+            const allPassed = reports.length > 0 && reports.every((r) => r.result);
 
             return (
               <div
@@ -316,7 +318,7 @@ export function TrialsPanel({ trials, filters, total, onClose, onEditFilters, on
                   >
                     {statusInfo.label}
                   </span>
-                  {ct.phases.map((p) => (
+                  {(ct.phases ?? []).map((p) => (
                     <span
                       key={p}
                       className="inline-flex px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-900/20 text-purple-700 dark:text-purple-300 text-sm font-medium"
@@ -399,7 +401,7 @@ export function TrialsPanel({ trials, filters, total, onClose, onEditFilters, on
 
                 {/* Match-criteria chips */}
                 <div className="flex flex-wrap gap-1.5">
-                  {trial.reports.map((report) => (
+                  {reports.map((report) => (
                     <span
                       key={report.filter_type}
                       title={report.result_text}
