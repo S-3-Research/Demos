@@ -380,7 +380,7 @@ async function handleGetTrials(params: Record<string, unknown>) {
   console.log("🔬 [API/Tools] Searching clinical trials with params:", params);
   
   try {
-    const apiUrl = "https://ltqkud1tu1.execute-api.us-west-2.amazonaws.com/Prod/get_trials";
+    const apiUrl = "https://ltqkud1tu1.execute-api.us-west-2.amazonaws.com/Prod/get_trials_og";
     
     // Build request body from params
     const requestBody: Record<string, unknown> = {};
