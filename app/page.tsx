@@ -3,7 +3,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { DEMOS, isDemoUnlockedClient, type DemoId } from '@/lib/demoAuth';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DEMOS, isDemoUnlocked, type DemoId } from '@/lib/demoAuth';
+import DemoPasswordModal from '@/components/DemoPasswordModal';
 
 function useTilt(strength = 8) {
   const ref = useRef<HTMLAnchorElement>(null);
@@ -102,16 +104,44 @@ function TiltCard({ demo, isUnlocked, index }: { demo: typeof DEMOS[keyof typeof
 
 export default function DemoHomePage() {
   const [unlockedDemos, setUnlockedDemos] = useState<Set<DemoId>>(new Set());
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  // Middleware now enforces the demo password server-side: if you try to
+  // visit a locked demo route directly, it redirects here with
+  // `?locked=<demoId>` *before* that demo's own layout (and its password
+  // modal) ever gets a chance to render. So we handle the prompt here on
+  // the home page instead, then forward the user on success.
+  const lockedDemoId = searchParams.get('locked') as DemoId | null;
+  const lockedDemo = lockedDemoId && lockedDemoId in DEMOS ? DEMOS[lockedDemoId] : null;
 
   useEffect(() => {
-    const unlocked = new Set<DemoId>();
-    Object.keys(DEMOS).forEach((demoId) => {
-      if (isDemoUnlockedClient(demoId as DemoId)) {
-        unlocked.add(demoId as DemoId);
+    let cancelled = false;
+    Promise.all(
+      Object.keys(DEMOS).map(async (demoId) => {
+        const ok = await isDemoUnlocked(demoId as DemoId);
+        return [demoId, ok] as const;
+      })
+    ).then((results) => {
+      if (cancelled) return;
+      const unlocked = new Set<DemoId>();
+      for (const [demoId, ok] of results) {
+        if (ok) unlocked.add(demoId as DemoId);
       }
+      setUnlockedDemos(unlocked);
     });
-    setUnlockedDemos(unlocked);
+    return () => { cancelled = true; };
   }, []);
+
+  const handleUnlockSuccess = () => {
+    if (!lockedDemo) return;
+    setUnlockedDemos(prev => new Set(prev).add(lockedDemo.id));
+    router.push(lockedDemo.path);
+  };
+
+  const handleUnlockCancel = () => {
+    router.replace('/');
+  };
 
   return (
     <>
@@ -219,6 +249,14 @@ export default function DemoHomePage() {
 
         </div>
       </div>
+
+      {lockedDemo && (
+        <DemoPasswordModal
+          demoId={lockedDemo.id}
+          onSuccess={handleUnlockSuccess}
+          onCancel={handleUnlockCancel}
+        />
+      )}
     </>
   );
 }

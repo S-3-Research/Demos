@@ -22,9 +22,16 @@ export const DEMOS = {
   },
   'pay-lens': {
     id: 'pay-lens',
-    name: 'PayLens Dev',
-    description: 'Payment detection developer tools',
-    path: '/pay-lens/dev',
+    name: 'PayLens',
+    description: 'Payment detection platform',
+    path: '/pay-lens',
+    hidden: true,
+  },
+  'dev': {
+    id: 'dev',
+    name: 'Dev Tools',
+    description: 'developer tools',
+    path: '/dev',
     hidden: true,
   },
 } as const;
@@ -53,27 +60,13 @@ export async function verifyPassword(
 }
 
 /**
- * Check if demo is unlocked by reading cookie
- * This is client-side check only
+ * @deprecated The demo cookie is now `httpOnly` (set by /api/demo-auth) so it
+ * can no longer be read — or forged — from client-side JavaScript. Use the
+ * server-verified `isDemoUnlocked()` instead. This function always returns
+ * `false` and is kept only to avoid breaking any lingering imports.
  */
-export function isDemoUnlockedClient(demoId: DemoId): boolean {
-  if (typeof document === 'undefined') return false;
-  
-  const cookies = document.cookie.split(';');
-  const demoCookie = cookies.find(cookie => 
-    cookie.trim().startsWith(`demo-${demoId}=`)
-  );
-  
-  const isUnlocked = demoCookie?.includes('unlocked') ?? false;
-  
-  // Debug logging
-  console.log(`[demoAuth] Checking ${demoId}:`, {
-    allCookies: document.cookie,
-    demoCookie,
-    isUnlocked
-  });
-  
-  return isUnlocked;
+export function isDemoUnlockedClient(_demoId: DemoId): boolean {
+  return false;
 }
 
 /**
@@ -91,20 +84,20 @@ export async function isDemoUnlocked(demoId: DemoId): Promise<boolean> {
 }
 
 /**
- * Lock a demo by removing its cookie
+ * Lock a demo by clearing its (httpOnly) cookie server-side.
  */
-export function lockDemo(demoId: DemoId): void {
-  if (typeof document === 'undefined') return;
-  
-  // Set cookie to expire immediately
-  document.cookie = `demo-${demoId}=; path=/; max-age=0`;
+export async function lockDemo(demoId: DemoId): Promise<void> {
+  try {
+    await fetch(`/api/demo-auth?demoId=${demoId}`, { method: 'DELETE' });
+  } catch {
+    // best-effort
+  }
 }
 
 /**
  * Lock all demos
  */
-export function lockAllDemos(): void {
-  Object.keys(DEMOS).forEach(demoId => {
-    lockDemo(demoId as DemoId);
-  });
+export async function lockAllDemos(): Promise<void> {
+  await Promise.all(Object.keys(DEMOS).map(demoId => lockDemo(demoId as DemoId)));
 }
+

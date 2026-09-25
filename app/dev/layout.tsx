@@ -4,13 +4,13 @@ import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import DemoPasswordModal from '@/components/DemoPasswordModal'
-import { isDemoUnlockedClient } from '@/lib/demoAuth'
+import { isDemoUnlocked } from '@/lib/demoAuth'
 
 const NAV_ITEMS = [
-  { href: '/pay-lens/dev/crawler-job',              label: 'Crawler Jobs',    icon: '🕷️' },
-  { href: '/pay-lens/dev/detector-job',             label: 'Detector Jobs',   icon: '⚡' },
-  { href: '/pay-lens/dev/detector-design',          label: 'Detector Design', icon: '🔍' },
-  { href: '/pay-lens/dev/detector-infra-design',    label: 'Detector Infra Design',    icon: '🏗️' },
+  { href: '/dev/crawler-job',              label: 'Crawler Jobs',    icon: '🕷️' },
+  { href: '/dev/detector-job',             label: 'Detector Jobs',   icon: '⚡' },
+  { href: '/dev/detector-design',          label: 'Detector Design', icon: '🔍' },
+  { href: '/dev/detector-infra-design',    label: 'Detector Infra Design',    icon: '🏗️' },
 ]
 
 const css = `
@@ -74,7 +74,7 @@ export default function DevLayout({ children }: { children: React.ReactNode }) {
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null)
 
   useEffect(() => {
-    setIsUnlocked(isDemoUnlockedClient('pay-lens'))
+    isDemoUnlocked('dev').then(setIsUnlocked)
   }, [])
 
   if (isUnlocked === null) {
@@ -88,7 +88,7 @@ export default function DevLayout({ children }: { children: React.ReactNode }) {
   if (!isUnlocked) {
     return (
       <DemoPasswordModal
-        demoId="pay-lens"
+        demoId="dev"
         onSuccess={() => setIsUnlocked(true)}
         onCancel={() => router.push('/')}
       />
@@ -99,13 +99,13 @@ export default function DevLayout({ children }: { children: React.ReactNode }) {
     <div className="dev-layout">
       <style>{css}</style>
       <nav className="dev-nav">
-        <Link href="/pay-lens/dev" className="dev-nav-brand">
-          💳 <span>PayLens</span> Dev
+        <Link href="/dev" className="dev-nav-brand">
+          Dev
         </Link>
         <div className="dev-nav-divider" />
         {NAV_ITEMS.map(item => {
-          const isActive = item.href === '/pay-lens/dev'
-            ? pathname === '/pay-lens/dev'
+          const isActive = item.href === '/dev'
+            ? pathname === '/dev'
             : pathname.startsWith(item.href)
           return (
             <Link

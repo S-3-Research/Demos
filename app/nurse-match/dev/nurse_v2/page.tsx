@@ -108,7 +108,7 @@ export default function NursePage() {
             ))}
           </nav>
           <Link
-            href="/nurse-match/app/admin_v2"
+            href="/nurse-match/dev/admin_v2"
             className="text-[10px] font-bold text-slate-400 uppercase tracking-wider hover:text-blue-600 transition-colors"
           >
             Admin →

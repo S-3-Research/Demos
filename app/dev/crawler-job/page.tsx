@@ -61,6 +61,10 @@ interface ConfigItem {
 
 type TimeRange = '24h' | '7d' | '30d' | '90d' | 'custom'
 
+/** Auto-refresh auto-disables itself after this many minutes to avoid an
+ * abandoned browser tab polling AWS indefinitely. */
+const AUTO_REFRESH_TIMEOUT_MIN = 30
+
 const STATUS_CONFIG: Record<JobStatus, { label: string; color: string; bg: string; dot: string }> = {
   SUBMITTED: { label: 'Submitted', color: '#8e6000', bg: '#fffbeb',              dot: '#f59e0b' },
   PENDING:   { label: 'Pending',   color: '#8e6000', bg: '#fffbeb',              dot: '#f59e0b' },
@@ -279,7 +283,10 @@ export default function CrawlerJobPage() {
   const [sortField, setSortField] = useState<SortField>('completedAt')
   const [sortDir, setSortDir] = useState<SortDir>('desc')
 
+  const [autoRefreshExpiredNote, setAutoRefreshExpiredNote] = useState(false)
+
   const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const autoExpireRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     setConfigsLoading(true)
@@ -352,10 +359,20 @@ export default function CrawlerJobPage() {
   useEffect(() => {
     if (autoRefresh) {
       pollingRef.current = setInterval(fetchSummary, 60000)
+      // Auto-expire: if left running unattended for too long, turn it off
+      // and surface a small note so the user knows why it stopped.
+      autoExpireRef.current = setTimeout(() => {
+        setAutoRefresh(false)
+        setAutoRefreshExpiredNote(true)
+      }, AUTO_REFRESH_TIMEOUT_MIN * 60000)
     } else {
       if (pollingRef.current) clearInterval(pollingRef.current)
+      if (autoExpireRef.current) clearTimeout(autoExpireRef.current)
     }
-    return () => { if (pollingRef.current) clearInterval(pollingRef.current) }
+    return () => {
+      if (pollingRef.current) clearInterval(pollingRef.current)
+      if (autoExpireRef.current) clearTimeout(autoExpireRef.current)
+    }
   }, [autoRefresh, fetchSummary])
 
   const handleSubmit = async () => {
@@ -544,7 +561,7 @@ export default function CrawlerJobPage() {
                 <button className="btn btn-ghost btn-sm" onClick={fetchSummary}>Apply</button>
               </div>
             )}
-            <label className="toggle-auto" onClick={() => setAutoRefresh(v => !v)}>
+            <label className="toggle-auto" onClick={() => { setAutoRefresh(v => !v); setAutoRefreshExpiredNote(false) }} title={`Auto-refresh turns itself off after ${AUTO_REFRESH_TIMEOUT_MIN} min of being left on`}>
               <div className={`toggle-track${autoRefresh ? ' on' : ''}`}><div className="toggle-thumb" /></div>
               Auto (1m)
             </label>
@@ -763,6 +780,12 @@ export default function CrawlerJobPage() {
           <div className="alert alert-err" style={{ marginTop: 12 }}>
             ⚠️ Some results are partial — one or more AWS Batch describeJobs calls failed after retries,
             so those jobs show DynamoDB-only data (no live batch status/log stream).
+          </div>
+        )}
+
+        {autoRefreshExpiredNote && (
+          <div className="alert alert-ok" style={{ marginTop: 12 }}>
+            ℹ️ Auto-refresh was turned off automatically after {AUTO_REFRESH_TIMEOUT_MIN} minutes to avoid unattended polling. Toggle it back on if needed.
           </div>
         )}
 

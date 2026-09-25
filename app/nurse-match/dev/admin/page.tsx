@@ -50,7 +50,7 @@ export default function AdminPage() {
           </Link>
           <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
             <Link
-              href="/nurse-match/app/nurse"
+              href="/nurse-match/dev/nurse"
               className="px-4 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-500 hover:text-slate-700"
             >
               NURSE

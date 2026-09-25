@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import DemoPasswordModal from '@/components/DemoPasswordModal';
-import { isDemoUnlockedClient } from '@/lib/demoAuth';
+import { isDemoUnlocked } from '@/lib/demoAuth';
 
 export default function TrialChatLayout({
   children,
@@ -15,13 +15,8 @@ export default function TrialChatLayout({
   const router = useRouter();
 
   useEffect(() => {
-    // Check if demo is unlocked on client side
-    const checkUnlocked = () => {
-      const unlocked = isDemoUnlockedClient('trial-chat');
-      setIsUnlocked(unlocked);
-    };
-    
-    checkUnlocked();
+    // Server-verified check (the demo cookie is httpOnly and signed).
+    isDemoUnlocked('trial-chat').then(setIsUnlocked);
   }, []);
 
   const handleSuccess = () => {

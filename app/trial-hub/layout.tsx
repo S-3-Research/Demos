@@ -3,19 +3,14 @@
 import { ReactNode, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import DemoPasswordModal from '@/components/DemoPasswordModal';
-import { isDemoUnlockedClient } from '@/lib/demoAuth';
+import { isDemoUnlocked } from '@/lib/demoAuth';
 
 export default function TrialHubLayout({ children }: { children: ReactNode }) {
   const [isUnlocked, setIsUnlocked] = useState<boolean | null>(null);
   const router = useRouter();
 
   useEffect(() => {
-    const checkUnlocked = () => {
-      const unlocked = isDemoUnlockedClient('trial-hub');
-      setIsUnlocked(unlocked);
-    };
-    
-    checkUnlocked();
+    isDemoUnlocked('trial-hub').then(setIsUnlocked);
   }, []);
 
   const handleSuccess = () => {
