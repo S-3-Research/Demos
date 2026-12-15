@@ -4,6 +4,7 @@ import {
   verifyDemoToken,
   constantTimeStringEqual,
   checkRateLimit,
+  recordFailedAttempt,
   getClientIp,
 } from '@/lib/demoAuthServer';
 
@@ -29,10 +30,11 @@ function cookieName(demoId: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const ip = getClientIp(request);
+    const key = `demo-auth:${getClientIp(request)}`;
+    const { demoId, password } = await request.json();
 
     // Rate limit by IP to slow down brute-force password guessing.
-    const rl = checkRateLimit(`demo-auth:${ip}`);
+    const rl = checkRateLimit(key);
     if (!rl.allowed) {
       return NextResponse.json(
         { success: false, error: 'Too many attempts. Please try again later.' },
@@ -40,10 +42,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { demoId, password } = await request.json();
-
     // Validate demo ID
-    if (!demoId || typeof demoId !== 'string' || !(demoId in DEMO_PASSWORDS)) {
+    if (!demoId || typeof demoId !== 'string' || !Object.prototype.hasOwnProperty.call(DEMO_PASSWORDS, demoId)) {
       return NextResponse.json(
         { success: false, error: 'Invalid demo ID' },
         { status: 400 }
@@ -51,6 +51,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (typeof password !== 'string' || !password) {
+      recordFailedAttempt(key);
       return NextResponse.json(
         { success: false, error: 'Incorrect password' },
         { status: 401 }
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
+    recordFailedAttempt(key);
     return NextResponse.json(
       { success: false, error: 'Incorrect password' },
       { status: 401 }

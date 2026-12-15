@@ -42,6 +42,7 @@ function TiltCard({ demo, isUnlocked, index }: { demo: typeof DEMOS[keyof typeof
       <Link
         ref={tilt.ref}
         href={demo.path}
+        prefetch={false}
         className="glass-card rounded-2xl p-6 md:p-8 group relative overflow-hidden flex flex-col w-full"
         style={{
           transform: tilt.transform,
@@ -113,7 +114,7 @@ export default function DemoHomePage() {
   // modal) ever gets a chance to render. So we handle the prompt here on
   // the home page instead, then forward the user on success.
   const lockedDemoId = searchParams.get('locked') as DemoId | null;
-  const lockedDemo = lockedDemoId && lockedDemoId in DEMOS ? DEMOS[lockedDemoId] : null;
+  const lockedDemo = lockedDemoId && Object.prototype.hasOwnProperty.call(DEMOS, lockedDemoId) ? DEMOS[lockedDemoId] : null;
 
   useEffect(() => {
     let cancelled = false;
@@ -135,8 +136,8 @@ export default function DemoHomePage() {
 
   const handleUnlockSuccess = () => {
     if (!lockedDemo) return;
-    setUnlockedDemos(prev => new Set(prev).add(lockedDemo.id));
-    router.push(lockedDemo.path);
+    // Fetch with the new cookie even if the router cached a locked redirect.
+    window.location.replace(lockedDemo.path);
   };
 
   const handleUnlockCancel = () => {

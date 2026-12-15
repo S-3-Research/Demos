@@ -53,8 +53,15 @@ export async function verifyPassword(
     });
 
     const data = await response.json();
-    return data;
-  } catch (error) {
+    if (response.status === 429) {
+      return { success: false, error: `Too many attempts. Try again in ${response.headers.get('Retry-After')} seconds.` };
+    }
+    if (!response.ok || !data.success) return { success: false, error: data.error };
+    if (!(await checkSession(demoId))) {
+      return { success: false, error: 'Password accepted, but the session was lost. Please enable cookies and try again.' };
+    }
+    return { success: true };
+  } catch {
     return { success: false, error: 'Network error' };
   }
 }
@@ -73,12 +80,16 @@ export function isDemoUnlockedClient(_demoId: DemoId): boolean {
  * Check if demo is unlocked by calling API
  * This is server-verified check
  */
+async function checkSession(demoId: DemoId): Promise<boolean> {
+  const response = await fetch(`/api/demo-auth?demoId=${demoId}`, { cache: 'no-store' });
+  if (!response.ok) throw new Error('Session check failed');
+  return (await response.json()).unlocked === true;
+}
+
 export async function isDemoUnlocked(demoId: DemoId): Promise<boolean> {
   try {
-    const response = await fetch(`/api/demo-auth?demoId=${demoId}`);
-    const data = await response.json();
-    return data.unlocked ?? false;
-  } catch (error) {
+    return await checkSession(demoId);
+  } catch {
     return false;
   }
 }

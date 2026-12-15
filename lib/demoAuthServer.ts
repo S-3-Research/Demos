@@ -101,8 +101,7 @@ export function checkRateLimit(key: string): { allowed: boolean; retryAfterSec: 
   const now = Date.now()
   const bucket = buckets.get(key)
 
-  if (!bucket || now > bucket.resetAt) {
-    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS })
+  if (!bucket || now >= bucket.resetAt) {
     return { allowed: true, retryAfterSec: 0 }
   }
 
@@ -110,8 +109,17 @@ export function checkRateLimit(key: string): { allowed: boolean; retryAfterSec: 
     return { allowed: false, retryAfterSec: Math.ceil((bucket.resetAt - now) / 1000) }
   }
 
-  bucket.count++
   return { allowed: true, retryAfterSec: 0 }
+}
+
+export function recordFailedAttempt(key: string): void {
+  const now = Date.now()
+  const bucket = buckets.get(key)
+  if (!bucket || now >= bucket.resetAt) {
+    buckets.set(key, { count: 1, resetAt: now + WINDOW_MS })
+  } else {
+    bucket.count++
+  }
 }
 
 // Periodic cleanup so `buckets` doesn't grow unbounded over a long-running process.
